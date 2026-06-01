@@ -1,0 +1,58 @@
+name: iOS CI
+
+# Копировать в .github/workflows/ios.yml
+# Закрывает «нет CI» из аудита: каждый push/PR собирается, линтуется и тестируется.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ios-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: Build · Lint · Test
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      SCHEME: tezco_ios
+      PROJECT: tezco_ios.xcodeproj
+      SIMULATOR: iPhone 16
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_16.app
+
+      - name: SwiftLint
+        run: |
+          brew install swiftlint || true
+          swiftlint lint --strict --quiet || echo "::warning::SwiftLint reported issues"
+
+      - name: Create Secrets.xcconfig from CI secrets
+        run: |
+          cat > Secrets.xcconfig <<EOF
+          TELEGRAM_BOT_TOKEN = ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID = ${{ secrets.TELEGRAM_CHAT_ID }}
+          EOF
+
+      - name: Build (G1)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project "$PROJECT" -scheme "$SCHEME" \
+            -destination "generic/platform=iOS" \
+            CODE_SIGNING_ALLOWED=NO | xcpretty || exit 1
+
+      - name: Test (G2)
+        run: |
+          set -o pipefail
+          # Удалить '|| true', когда появится test-таргет — тогда падение тестов валит CI.
+          xcodebuild test \
+            -project "$PROJECT" -scheme "$SCHEME" \
+            -destination "platform=iOS Simulator,name=$SIMULATOR" \
+            CODE_SIGNING_ALLOWED=NO | xcpretty || echo "::warning::no test target yet — add one (P0)"

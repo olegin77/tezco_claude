@@ -1,0 +1,24 @@
+{
+  "_comment": "TEZCO iOS — project-scoped MCP servers. Run the `claude mcp add ...` commands from INSTALL.md §2 once, or rely on this file (Claude Code reads .mcp.json at repo root). Tokens come from env — DO NOT hardcode them here.",
+  "mcpServers": {
+    "xcodebuild": {
+      "command": "npx",
+      "args": ["-y", "xcodebuildmcp@latest"]
+    },
+    "ios-simulator": {
+      "command": "npx",
+      "args": ["-y", "ios-simulator-mcp"]
+    },
+    "github": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github"],
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_PAT}"
+      }
+    },
+    "context7": {
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp"]
+    }
+  }
+}

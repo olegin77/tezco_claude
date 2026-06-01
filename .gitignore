@@ -1,0 +1,11 @@
+# Python
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
+
+# Local Claude overrides / secrets — never publish
+.claude/settings.local.json
+Secrets.xcconfig
+*.env
